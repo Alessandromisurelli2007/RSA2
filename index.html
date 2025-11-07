@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Firma Digitale</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: #f1f5f9;
+            margin: 0;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: #38bdf8;
+            text-shadow: 0 0 8px #38bdf880;
+            border-bottom: 2px solid #38bdf8;
+            padding-bottom: 8px;
+            width: 100%;
+            max-width: 700px;
+            text-align: center;
+            margin-top: 40px;
+            font-weight: 600;
+        }
+
+        textarea {
+            width: 100%;
+            max-width: 700px;
+            height: 150px;
+            font-size: 16px;
+            padding: 12px;
+            margin: 12px 0;
+            border-radius: 10px;
+            border: 1px solid #475569;
+            background-color: #1e293b;
+            color: #f8fafc;
+            resize: vertical;
+            box-shadow: inset 0 0 8px #00000055;
+            transition: 0.3s ease;
+            font-family: inherit;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #38bdf8;
+            box-shadow: 0 0 10px #38bdf888;
+        }
+
+        button {
+            background-color: #38bdf8;
+            color: #0f172a;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 28px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            transition: all 0.25s ease;
+            margin-bottom: 20px;
+            box-shadow: 0 0 12px #38bdf877;
+        }
+
+        button:hover {
+            background-color: #0284c7;
+            box-shadow: 0 0 15px #38bdf8aa;
+            transform: scale(1.05);
+        }
+
+        .section {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 18px 22px;
+            margin: 18px 0;
+            max-width: 750px;
+            width: 100%;
+            box-shadow: 0 0 20px #00000040;
+        }
+
+        #risultatoVerifica {
+            font-weight: bold;
+            background-color: #0f172a;
+            color: #f8fafc;
+            border: 2px solid #38bdf8;
+            box-shadow: 0 0 12px #38bdf877;
+            height: 120px;
+        }
+
+        #risultatoVerifica[value*="✅"] {
+            color: #22c55e;
+            border-color: #22c55e;
+            box-shadow: 0 0 10px #22c55e99;
+        }
+
+        #risultatoVerifica[value*="❌"] {
+            color: #ef4444;
+            border-color: #ef4444;
+            box-shadow: 0 0 10px #ef444499;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 20px;
+            }
+
+            textarea {
+                width: 90%;
+            }
+
+            button {
+                width: 90%;
+            }
+        }
+
+        .label {
+            color: #cbd5e1;
+            font-size: 0.95rem;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="section">
+        <h1>1️⃣ Generazione delle Chiavi</h1>
+        <div class="label">Dati chiave (pubblica / privata)</div>
+        <textarea id="miaTextbox1" readonly></textarea>
+        <button onclick="GeneraChiavi()">Genera Chiavi</button>
+    </div>
+
+    <div class="section">
+        <h1>2️⃣ Firma del Messaggio</h1>
+        <div class="label">Scrivi il messaggio da firmare</div>
+        <textarea id="miaTextbox2" placeholder="Scrivi il messaggio da firmare..."></textarea>
+        <button onclick="FirmaMessaggio()">Firma il Messaggio</button>
+        <div class="label">Messaggio, impronta e firma</div>
+        <textarea id="miaTextbox3" readonly></textarea>
+    </div>
+
+    <div class="section">
+        <h1>3️⃣ Verifica della Firma</h1>
+        <div class="label">Messaggio da verificare</div>
+        <textarea id="messaggioVerifica" placeholder="Incolla qui il messaggio da verificare..."></textarea>
+        <div class="label">Firma da verificare</div>
+        <textarea id="firmaVerifica" placeholder="Incolla qui la firma..."></textarea>
+        <button onclick="VerificaFirma()">Verifica Firma</button>
+        <div class="label">Risultato</div>
+        <textarea id="risultatoVerifica" readonly></textarea>
+    </div>
+
+    <script>
+        const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61,
+            67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139,
+            149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227,
+            229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311,
+            313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401,
+            409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491,
+            499, 503, 509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599,
+            601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683,
+            691, 701, 709, 719, 727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797,
+            809, 811, 821, 823, 827, 829, 839, 853, 857, 859, 863, 877, 881, 883, 887,
+            907, 911, 919, 929, 937, 941, 947, 953, 967, 971, 977, 983, 991, 997];
+
+        let N, V, Npriv, Npub, FirmaGlobale;
+
+        function GeneraChiavi() {
+
+            function ScomponiInFattori(numero) {
+                let fattori = [];
+                let divisore = 2;
+                while (numero > 1) {
+                    while (numero % divisore === 0) {
+                        fattori.push(divisore);
+                        numero /= divisore;
+                    }
+                    divisore++;
+                    if (divisore * divisore > numero && numero > 1) {
+                        fattori.push(numero);
+                        break;
+                    }
+                }
+                return fattori;
+            }
+
+            function NumeroPriv(fattori) {
+                for (let i = 0; i < primes.length; i++) {
+                    let candidato = primes[i];
+                    if (!fattori.includes(candidato)) {
+                        return candidato;
+                    }
+                }
+            }
+
+            function NumeroPub(Npriv, V) {
+                for (let i = 2; i < V; i++) {
+                    if ((i * Npriv) % V === 1) {
+                        return i;
+                    }
+                }
+            }
+
+            let p = primes[Math.floor(Math.random() * primes.length)];
+            let q = primes[Math.floor(Math.random() * primes.length)];
+
+            p = BigInt(p);
+            q = BigInt(q);
+
+            N = p * q;
+            V = (p - 1n) * (q - 1n);
+
+            let fattori = ScomponiInFattori(Number(V));
+            Npriv = BigInt(NumeroPriv(fattori));
+            Npub = BigInt(NumeroPub(Number(Npriv), Number(V)));
+
+            const text = `p = ${p}\nq = ${q}\nN = ${N}\nV = ${V}\nChiave pubblica (Npub, N) = (${Npub}, ${N})\nChiave privata (Npriv, N) = (${Npriv}, ${N})`;
+
+            document.getElementById('miaTextbox1').value = text;
+        }
+
+        function FirmaMessaggio() {
+            let frase = document.getElementById('miaTextbox2').value;
+            if (!frase || !Npriv || !N) {
+                alert("Genera prima le chiavi e scrivi un messaggio!");
+                return;
+            }
+
+            let h1 = 2n;
+            let h2 = 1n;
+
+            for (let i = 0; i < frase.length; i++) {
+                let code = BigInt(frase.charCodeAt(i));
+                h1 = (h1 * (31n * code)) % 1000000n;
+                h2 = (h2 * (156n * code)) % 1000000n;
+            }
+
+            let hash = (h1 ^ h2) % 10000n;
+            let firma = (hash ** Npriv) % N;
+            FirmaGlobale = firma;
+
+            let text = `Messaggio Originale = ${frase}\nImpronta = ${hash}\nFirma = ${firma}`;
+            document.getElementById('miaTextbox3').value = text;
+
+            document.getElementById('messaggioVerifica').value = frase;
+            document.getElementById('firmaVerifica').value = firma;
+        }
+
+        function VerificaFirma() {
+            let frase = document.getElementById('messaggioVerifica').value;
+            let firma = document.getElementById('firmaVerifica').value;
+
+            if (!frase || !firma) {
+                alert("Inserisci messaggio e firma da verificare!");
+                return;
+            }
+
+            try {
+                firma = BigInt(firma);
+            } catch (e) {
+                alert("Firma non valida (formato).");
+                return;
+            }
+
+            let hashVerifica = (firma ** Npub) % N;
+
+            let h1 = 2n;
+            let h2 = 1n;
+
+            for (let i = 0; i < frase.length; i++) {
+                let code = BigInt(frase.charCodeAt(i));
+                h1 = (h1 * (31n * code)) % 1000000n;
+                h2 = (h2 * (156n * code)) % 1000000n;
+            }
+
+            let hashRicalcolato = (h1 ^ h2) % 10000n;
+
+            const resultArea = document.getElementById("risultatoVerifica");
+
+            if (hashVerifica === hashRicalcolato) {
+                resultArea.value = `✅ FIRMA VALIDA\nHash ricalcolato = ${hashRicalcolato}\nHash decriptato = ${hashVerifica}`;
+            } else {
+                resultArea.value = `❌ FIRMA NON VALIDA\nHash ricalcolato = ${hashRicalcolato}\nHash decriptato = ${hashVerifica}`;
+            }
+        }
+    </script>
+</body>
+</html>
+
